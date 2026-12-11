@@ -14,6 +14,8 @@ One theme only: neon on glass black, dark, no glow, no light mode. Each tile own
 
 Logic and rendering are split on purpose. Anything worth a test is a pure `.mjs` module under `app/lib` with fixture tests, and the `.jsx` tile stays a thin renderer. Fixtures use invented values shaped like the live payloads and never a real credential or a real third-party id.
 
+`next.config.js` sets four response headers on every route: `nosniff`, a `strict-origin-when-cross-origin` referrer policy, `X-Frame-Options: DENY` and a CSP that holds only `frame-ancestors 'none'`. The site has no iframe and no route meant to be framed. A full CSP is not set, because it cannot be tested without a browser run of every tile.
+
 Visitor requests are served from the edge or Redis where possible. Routes call upstreams only on an edge miss. Every data route sets `Cache-Control` with `s-maxage` on a good payload, so the Vercel edge serves repeat visitors. The two OAuth callbacks (`spotify-callback`, `trakt-callback`) are exempt: they answer HTML or an error and set no `Cache-Control`. Snapshots feed the expensive tiles from Redis. The client hook caches in localStorage and polls only while the tab is visible. Most routes send an empty or failed payload as `no-store`, so the edge never caches a bad response. Five routes have a failure path that sets neither `no-store` nor `s-maxage`: the catch paths of `wakatime-stats` (and its missing-token path), `trakt-stats`, `github-stats`, `spotify-recent` and `spotify-top`. The last three answer a 500.
 
 The 0.37 spec also checked that `app/global.css`, `next.config.js` and `app/posthog.js` exist. Coherence 1.x has no existence check, so those three checks are dropped.
@@ -39,6 +41,13 @@ The data cache stores only a status 200 answer. WakaTime answers 202 while it co
 Every seeded payload carries `fetchedAt`, the time of the upstream answer. `responseTime` reads it from the upstream `Date` header, because the data cache keeps the upstream headers and a cached answer then keeps its true age. A payload with several upstream parts takes the oldest one. The Redis loaders take the read time.
 
 Never refresh a production OAuth token from a local probe. Trakt and Spotify rotate the refresh token and the route persists it in Redis, so a local refresh invalidates production.
+
+The Spotify and Trakt callbacks answer 403 unless the `state` query parameter equals `OAUTH_STATE_SECRET`, and they check it before any code exchange or Redis write. A missing variable, a missing state or a mismatch fails closed. No route starts a flow, so the owner builds the authorize URL by hand and adds `state=<the secret>` to it:
+
+- Spotify: `https://accounts.spotify.com/authorize?client_id=<id>&response_type=code&redirect_uri=<callback>&scope=<scopes>&state=<OAUTH_STATE_SECRET>`
+- Trakt: `https://trakt.tv/oauth/authorize?response_type=code&client_id=<id>&redirect_uri=<callback>&state=<OAUTH_STATE_SECRET>`
+
+The provider returns `state` unchanged on the redirect, and the callback compares it. Set `OAUTH_STATE_SECRET` in the Vercel project for every environment that serves a callback, and use a long random value. Without it a callback cannot store a token.
 
 The 0.37 spec checked that the six data routes (`github-stats`, `spotify-stats`, `wakatime-stats`, `trakt-stats`, `strava-stats`, `obsidian-stats`) exist. That check is dropped.
 

@@ -1,7 +1,13 @@
 import { Redis } from '@upstash/redis'
+import { escapeHtml } from '../../lib/escape-html.mjs'
+import { rejectUnlessState } from '../../lib/oauth-state.mjs'
 
 export async function GET(request) {
   const url = new URL(request.url)
+
+  const forbidden = rejectUnlessState(url.searchParams)
+  if (forbidden) return forbidden
+
   const code = url.searchParams.get('code')
 
   if (!code) {
@@ -32,7 +38,7 @@ export async function GET(request) {
     return new Response(
       `<html><body style="background:#111;color:#f55;font-family:monospace;padding:2rem">
         <h2>trakt auth failed (${res.status})</h2>
-        <pre>${text}</pre>
+        <pre>${escapeHtml(text)}</pre>
       </body></html>`,
       { status: res.status, headers: { 'Content-Type': 'text/html' } },
     )

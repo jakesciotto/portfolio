@@ -36,6 +36,9 @@ Copy and customize this template for new releases:
 - Bug fix 1
 
 ### Security
+- The Spotify collector posts a fixed message to the public ntfy.sh topic on failure. The error text stays in the local log and the run record.
+- Every route answers `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'`, set in `next.config.js`. The site has no framed route, so nothing breaks.
+- The Trakt callback and `scripts/strava-reauth.mjs` HTML-escape upstream text and the `scope` query parameter through `escapeHtml`, and the Strava re-authorization listener binds to 127.0.0.1.
 
 - Security fix 1
 ```
@@ -45,6 +48,9 @@ Copy and customize this template for new releases:
 **Note:** Maintain this changelog by adding entries under `[Unreleased]` during development, then moving them to a versioned section at release time.
 
 ## [Unreleased]
+
+### Security
+- The Spotify and Trakt OAuth callbacks require a `state` query parameter equal to `OAUTH_STATE_SECRET` and answer 403 before any code exchange or Redis write. A missing variable fails closed. The hand-built authorize URL must carry `state=<the secret>`.
 
 ## [1.10.2] - 2026-11-10
 
