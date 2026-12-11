@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { readFile, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { Redis } from '@upstash/redis'
+import { escapeHtml } from '../app/lib/escape-html.mjs'
 
 const PORT = 8723
 const REDIRECT = `http://localhost:${PORT}/exchange_token`
@@ -90,7 +91,7 @@ const server = createServer(async (req, res) => {
     const ok = grantedScope.includes('activity:read_all')
     res.writeHead(200, { 'Content-Type': 'text/html' }).end(
       `<body style="background:#111;color:#0ff;font-family:monospace;padding:2rem">` +
-        `<h2>strava authorized</h2><p>scope: ${grantedScope}</p>` +
+        `<h2>strava authorized</h2><p>scope: ${escapeHtml(grantedScope)}</p>` +
         `<p>${ok ? 'activity:read_all granted. close this tab.' : 'WARNING: activity:read_all NOT granted.'}</p></body>`,
     )
     console.log(ok ? '\nDone. Re-run the import.' : '\nWARNING: activity:read_all not granted; re-run and approve all boxes.')
@@ -102,7 +103,7 @@ const server = createServer(async (req, res) => {
   }
 })
 
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
   console.log('Open this URL and click Authorize (approve ALL boxes):\n')
   console.log('  ' + authUrl + '\n')
   console.log(`Listening on ${REDIRECT} for the redirect...`)

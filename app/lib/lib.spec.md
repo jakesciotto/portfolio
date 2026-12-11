@@ -117,3 +117,9 @@ Pure modules that turn API payloads into the view objects the tiles render.
   because: on 2026-11-05 GitHub's public calendar answered in about 7 seconds, and the single 3 second limit dropped the GitHub seed from two page renders
   refuted: settleLoaders applies the shared timeout to every source and ignores the per-source timeout -> the test settleLoaders drops a loader that throws, rejects, returns null or times out went red (2026-11-05)
   kinds: none
+- html escape: escapeHtml turns markup characters into entities and leaves plain text alone.
+  over: a script tag with quotes, an ampersand and an apostrophe, a scope string of commas and colons, and a number
+  via: escapeHtml escapes markup characters and leaves plain text
+  because: the Trakt callback and the Strava re-authorization page write upstream text and a query parameter into HTML, and an unescaped value would run as markup in the owner's browser
+  refuted: escapeHtml no longer escapes the less-than character -> the test escapeHtml escapes markup characters and leaves plain text went red (2026-12-10)
+  kinds: none

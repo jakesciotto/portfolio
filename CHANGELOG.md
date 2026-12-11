@@ -36,6 +36,7 @@ Copy and customize this template for new releases:
 - Bug fix 1
 
 ### Security
+- The Trakt callback and `scripts/strava-reauth.mjs` HTML-escape upstream text and the `scope` query parameter through `escapeHtml`, and the Strava re-authorization listener binds to 127.0.0.1.
 
 - Security fix 1
 ```
