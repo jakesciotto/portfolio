@@ -138,11 +138,13 @@ test('publish writes only the live key until the archive is loaded', async () =>
 test('serve records a failed run and notifies once until recovery', async () => {
   const db = openDb(':memory:')
   const posts = []
+  const bodies = []
   const notifier = createNotifier({
     topic: 't',
     log: quiet,
     fetchImpl: async (url, init) => (
       posts.push(init.headers.Title),
+      bodies.push(init.body),
       { ok: true }
     ),
   })
@@ -173,6 +175,7 @@ test('serve records a failed run and notifies once until recovery', async () => 
     'spotify-collector: collect failed',
     'spotify-collector: collect recovered',
   ])
+  assert.ok(bodies.every((body) => !body.includes('boom')))
   assert.equal(redis.store.size, 1)
   db.close()
 })

@@ -38,11 +38,11 @@ A dependency-free Node service on vinelab that stores every play in SQLite and p
 - notify once: A failed run records its error and notifies once until a run recovers.
   over: two failed serve passes followed by one clean pass
   via: serve records a failed run and notifies once until recovery
-  because: the loop runs every fifteen minutes, and a repeated alert for one outage trains the reader to ignore the real one
+  because: the loop runs every fifteen minutes, and a repeated alert for one outage trains the reader to ignore the real one; the failure post carries a fixed sentence, because the topic is public and the error text stays in the local log and the run record
   refuted: the notifier posts on every failure -> the test serve records a failed run and notifies once until recovery went red (2026-10-21)
   kinds: output
   checklist: destination-confinement dismissed: the notifier posts only to the ntfy.sh topic from its configuration
-  checklist: redaction dismissed: the body is the error message, and collector errors carry status codes and Redis error text, never a token
+  checklist: redaction declared as notify once
   checklist: commit-ordered-effects dismissed: serve records the failed run in SQLite before it posts, and a lost post loses only the alert
   checklist: circuit-breaker-policy dismissed: the collector never bypasses a failing dependency, it tries again on the next interval
   checklist: declared-target-coverage dismissed: one topic receives each post

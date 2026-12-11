@@ -13,7 +13,10 @@ export function createNotifier({ topic, fetchImpl = fetch, log = console }) {
       log.error(`${kind} failed: ${message}`)
       if (failing) return
       failing = true
-      await post(`spotify-collector: ${kind} failed`, message)
+      await post(
+        `spotify-collector: ${kind} failed`,
+        'Check the collector log.',
+      )
     },
     async success(kind) {
       if (!failing) return

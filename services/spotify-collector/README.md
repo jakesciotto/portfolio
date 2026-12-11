@@ -23,7 +23,7 @@ The refresh token comes from Redis (`spotify_live_refresh_token`), the same key 
 uses, with `SPOTIFY_LIVE_REFRESH_TOKEN` as a fallback.
 
 `NTFY_TOPIC` is optional. It names a public ntfy.sh topic that gets the failure and recovery
-alerts.
+alerts. A failure alert carries a fixed message and no error text; the detail stays in the collector log.
 
 ## Run on vinelab
 
