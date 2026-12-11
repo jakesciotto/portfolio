@@ -36,6 +36,7 @@ Copy and customize this template for new releases:
 - Bug fix 1
 
 ### Security
+- Every route answers `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'`, set in `next.config.js`. The site has no framed route, so nothing breaks.
 - The Trakt callback and `scripts/strava-reauth.mjs` HTML-escape upstream text and the `scope` query parameter through `escapeHtml`, and the Strava re-authorization listener binds to 127.0.0.1.
 
 - Security fix 1
