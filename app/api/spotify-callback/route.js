@@ -1,7 +1,12 @@
 import { Redis } from '@upstash/redis'
+import { rejectUnlessState } from '../../lib/oauth-state.mjs'
 
 export async function GET(request) {
   const url = new URL(request.url)
+
+  const forbidden = rejectUnlessState(url.searchParams)
+  if (forbidden) return forbidden
+
   const code = url.searchParams.get('code')
 
   if (!code) {

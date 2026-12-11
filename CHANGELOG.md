@@ -46,6 +46,9 @@ Copy and customize this template for new releases:
 
 ## [Unreleased]
 
+### Security
+- The Spotify and Trakt OAuth callbacks require a `state` query parameter equal to `OAUTH_STATE_SECRET` and answer 403 before any code exchange or Redis write. A missing variable fails closed. The hand-built authorize URL must carry `state=<the secret>`.
+
 ## [1.10.2] - 2026-11-10
 
 ### Fixed

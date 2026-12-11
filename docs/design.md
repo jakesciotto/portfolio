@@ -40,6 +40,13 @@ Every seeded payload carries `fetchedAt`, the time of the upstream answer. `resp
 
 Never refresh a production OAuth token from a local probe. Trakt and Spotify rotate the refresh token and the route persists it in Redis, so a local refresh invalidates production.
 
+The Spotify and Trakt callbacks answer 403 unless the `state` query parameter equals `OAUTH_STATE_SECRET`, and they check it before any code exchange or Redis write. A missing variable, a missing state or a mismatch fails closed. No route starts a flow, so the owner builds the authorize URL by hand and adds `state=<the secret>` to it:
+
+- Spotify: `https://accounts.spotify.com/authorize?client_id=<id>&response_type=code&redirect_uri=<callback>&scope=<scopes>&state=<OAUTH_STATE_SECRET>`
+- Trakt: `https://trakt.tv/oauth/authorize?response_type=code&client_id=<id>&redirect_uri=<callback>&state=<OAUTH_STATE_SECRET>`
+
+The provider returns `state` unchanged on the redirect, and the callback compares it. Set `OAUTH_STATE_SECRET` in the Vercel project for every environment that serves a callback, and use a long random value. Without it a callback cannot store a token.
+
 The 0.37 spec checked that the six data routes (`github-stats`, `spotify-stats`, `wakatime-stats`, `trakt-stats`, `strava-stats`, `obsidian-stats`) exist. That check is dropped.
 
 The routes have no unit tests. Their spec declares the entrances and no invariant. The verification is the manual curl check in the testing section of `CLAUDE.md`.
