@@ -5,6 +5,13 @@ import { capture } from '../lib/analytics.mjs'
 
 const projects = [
   {
+    name: 'submaxxing bar',
+    description: 'menu bar meter for your claude, codex and cursor limits',
+    pill: 'beta',
+    pillVariant: 'amber',
+    link: 'https://github.com/jakesciotto/submaxxing-bar',
+  },
+  {
     name: 'recall',
     description: 'templated rag setup for all your data w/ embedding engine',
     pill: 'beta',
