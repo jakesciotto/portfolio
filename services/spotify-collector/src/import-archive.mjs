@@ -12,23 +12,25 @@ export async function importArchive({ db, folder, log = console }) {
     throw new Error(`No Streaming_History_Audio_*.json files in ${folder}`)
 
   let read = 0
-  let inserted = 0
+  const totals = { inserted: 0, replaced: 0, removed: 0 }
   for (const file of files) {
     const entries = JSON.parse(await readFile(join(folder, file), 'utf8'))
     const plays = entries.filter((e) => e.ts).map(fromArchive)
-    const n = db.insertPlays(plays)
+    const result = db.importPlays(plays)
     read += entries.length
-    inserted += n
-    log.log(`  ${file}: ${entries.length} read, ${n} new`)
+    for (const field of Object.keys(totals)) totals[field] += result[field]
+    log.log(
+      `  ${file}: ${entries.length} read, ${result.inserted} new, ${result.replaced} replaced, ${result.removed} removed`,
+    )
   }
   db.recordRun(
     'import',
     true,
-    inserted,
-    `read ${read} from ${files.length} files`,
+    totals.inserted,
+    `read ${read} from ${files.length} files, replaced ${totals.replaced} and removed ${totals.removed} api rows`,
   )
   log.log(
-    `import: ${read} read, ${inserted} new, ${read - inserted} already present`,
+    `import: ${read} read, ${totals.inserted} new, ${totals.replaced} api rows replaced, ${totals.removed} api rows removed`,
   )
-  return { read, inserted }
+  return { read, ...totals }
 }
