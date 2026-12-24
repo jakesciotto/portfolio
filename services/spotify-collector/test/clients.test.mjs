@@ -101,10 +101,14 @@ test('importArchive loads every history file once', async () => {
   assert.deepEqual(await importArchive({ db, folder: dir, log: quiet }), {
     read: 3,
     inserted: 2,
+    replaced: 0,
+    removed: 0,
   })
   assert.deepEqual(await importArchive({ db, folder: dir, log: quiet }), {
     read: 3,
     inserted: 0,
+    replaced: 0,
+    removed: 0,
   })
   await assert.rejects(
     importArchive({ db, folder: tmpdir(), log: quiet }),

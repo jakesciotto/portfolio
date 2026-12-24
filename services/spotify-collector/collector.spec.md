@@ -81,3 +81,12 @@ A dependency-free Node service on vinelab that stores every play in SQLite and p
   checklist: capability-authorization dismissed: an import grants no access to anything
   checklist: canonical-encoding declared as play stored once
   checklist: identity-continuity dismissed: a play key is computed from the row and never reassigned
+- archive replaces api: An import replaces the API row of a play it holds with the archive row, and keeps an API row with no archive twin.
+  over: an API row in the same second as an archive row, one second after, one second before and two seconds after an archive row of the same track, an API row with no archive row, and an API row in the same second as an archive row of another track, imported twice
+  via: importPlays replaces the api twin of an archive row and keeps an api row without one
+  because: the API gives no played length, so its row holds an estimate, and the archive holds the measured one; on 2026-12-22 four of 4182 API plays sat one second from their archive row and counted twice, and 29 had no row in the audio archive, so a delete of every API row in the archive range would lose real plays
+  refuted: importPlays leaves the estimated length of the API row in place -> the test importPlays replaces the api twin of an archive row and keeps an api row without one went red (2026-12-22)
+  kinds: identity
+  checklist: capability-authorization dismissed: an import grants no access to anything
+  checklist: canonical-encoding declared as play stored once
+  checklist: identity-continuity dismissed: a play key is computed from the row and never reassigned

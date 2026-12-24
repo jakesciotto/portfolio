@@ -2,10 +2,20 @@ function toSecond(ts) {
   return ts.slice(0, 19) + 'Z'
 }
 
+function shiftSeconds(ts, seconds) {
+  return new Date(Date.parse(toSecond(ts)) + seconds * 1000).toISOString()
+}
+
 export function dedupeKey(play) {
   const identity =
     play.track_uri || `${play.track || ''}|||${play.artist || ''}`
   return `${toSecond(play.ts)}|${identity}`
+}
+
+export function adjacentKeys(play) {
+  return [-1, 1].map((seconds) =>
+    dedupeKey({ ...play, ts: shiftSeconds(play.ts, seconds) }),
+  )
 }
 
 export function fromArchive(raw) {
