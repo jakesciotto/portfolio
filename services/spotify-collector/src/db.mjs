@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { dedupeKey } from './plays.mjs'
+import { adjacentKeys, dedupeKey } from './plays.mjs'
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS plays (
@@ -35,6 +35,41 @@ export function openDb(path) {
       (dedupe_key, ts, track_uri, track, artist, album, ms_played, duration_ms, source)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
+  const replaceApi = db.prepare(`
+    UPDATE plays
+    SET ts = ?, track = ?, artist = ?, album = ?, ms_played = ?, source = ?
+    WHERE dedupe_key = ? AND source = 'api'
+  `)
+  const removeApi = db.prepare(
+    "DELETE FROM plays WHERE dedupe_key = ? AND source = 'api'",
+  )
+
+  function insertPlay(p) {
+    return insert.run(
+      dedupeKey(p),
+      p.ts,
+      p.track_uri,
+      p.track,
+      p.artist,
+      p.album,
+      p.ms_played,
+      p.duration_ms,
+      p.source,
+    ).changes
+  }
+
+  function transaction(work) {
+    db.exec('BEGIN')
+    try {
+      const result = work()
+      db.exec('COMMIT')
+      return result
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
+  }
+
   const lastTsStmt = db.prepare(
     'SELECT ts FROM plays WHERE source = ? ORDER BY ts DESC LIMIT 1',
   )
@@ -56,29 +91,30 @@ export function openDb(path) {
 
   return {
     insertPlays(plays) {
-      let inserted = 0
-      db.exec('BEGIN')
-      try {
+      return transaction(() =>
+        plays.reduce((inserted, p) => inserted + insertPlay(p), 0),
+      )
+    },
+    importPlays(plays) {
+      return transaction(() => {
+        const totals = { inserted: 0, replaced: 0, removed: 0 }
         for (const p of plays) {
-          const r = insert.run(
-            dedupeKey(p),
+          totals.replaced += replaceApi.run(
             p.ts,
-            p.track_uri,
             p.track,
             p.artist,
             p.album,
             p.ms_played,
-            p.duration_ms,
             p.source,
-          )
-          inserted += r.changes
+            dedupeKey(p),
+          ).changes
+          totals.inserted += insertPlay(p)
+          for (const key of adjacentKeys(p)) {
+            totals.removed += removeApi.run(key).changes
+          }
         }
-        db.exec('COMMIT')
-      } catch (err) {
-        db.exec('ROLLBACK')
-        throw err
-      }
-      return inserted
+        return totals
+      })
     },
     lastTs(source) {
       const row = source ? lastTsStmt.get(source) : lastAnyTsStmt.get()

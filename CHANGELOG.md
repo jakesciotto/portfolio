@@ -52,6 +52,9 @@ Copy and customize this template for new releases:
 ### Added
 - The projects tile lists submaxxing bar first, with a beta pill and a link to its GitHub repo.
 
+### Changed
+- The Spotify collector's `import` replaces an API row with the archive row for the same play, so the measured length wins over the estimate. It removes an API row one second from its archive twin, which counted the play twice, and keeps an API row with no twin. It reports the new, replaced and removed rows.
+
 ### Security
 - The lockfile resolves `semver` 7.8.6 through `next > sharp`. Version 7.8.5 carried the moderate ReDoS advisory GHSA-rfgr-cjwv-66j6, and `pnpm audit --prod` failed on it.
 - The Spotify and Trakt OAuth callbacks require a `state` query parameter equal to `OAUTH_STATE_SECRET` and answer 403 before any code exchange or Redis write. A missing variable fails closed. The hand-built authorize URL must carry `state=<the secret>`.
