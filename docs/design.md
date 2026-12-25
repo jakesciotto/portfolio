@@ -121,4 +121,4 @@ The live key counts only the current year in the process time zone, which the co
 
 The 0.37 spec named the America/New_York rule. The 1.x spec drops it. The test uses mid-February and mid-September dates in the runner's zone, so neither the zone rule nor the year boundary has an oracle.
 
-A failed run notifies once until recovery, because the loop runs every fifteen minutes and a repeated alert for one outage is noise that trains the reader to ignore the real one.
+A failed run notifies once until recovery, because the loop runs every fifteen minutes and a repeated alert for one outage is noise that trains the reader to ignore the real one. The alert goes to a Home Assistant webhook on the local network, not to a public ntfy topic. The notifier marks an alert as sent only after Home Assistant answers with success, so a Home Assistant restart cannot swallow the one alert of an outage.

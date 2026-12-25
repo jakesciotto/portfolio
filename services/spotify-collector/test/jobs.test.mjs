@@ -138,13 +138,11 @@ test('publish writes only the live key until the archive is loaded', async () =>
 test('serve records a failed run and notifies once until recovery', async () => {
   const db = openDb(':memory:')
   const posts = []
-  const bodies = []
   const notifier = createNotifier({
-    topic: 't',
+    webhookUrl: 'http://ha.example/api/webhook/hook',
     log: quiet,
     fetchImpl: async (url, init) => (
-      posts.push(init.headers.Title),
-      bodies.push(init.body),
+      posts.push([url, init.method, JSON.parse(init.body)]),
       { ok: true }
     ),
   })
@@ -172,10 +170,55 @@ test('serve records a failed run and notifies once until recovery', async () => 
   fail = false
   await serve(opts)
   assert.deepEqual(posts, [
-    'spotify-collector: collect failed',
-    'spotify-collector: collect recovered',
+    [
+      'http://ha.example/api/webhook/hook',
+      'POST',
+      {
+        title: 'spotify-collector: collect failed',
+        message: 'Check the collector log.',
+        level: 'active',
+      },
+    ],
+    [
+      'http://ha.example/api/webhook/hook',
+      'POST',
+      {
+        title: 'spotify-collector: collect recovered',
+        message: 'The job ran clean.',
+        level: 'passive',
+      },
+    ],
   ])
-  assert.ok(bodies.every((body) => !body.includes('boom')))
   assert.equal(redis.store.size, 1)
   db.close()
+})
+
+test('an alert that Home Assistant does not accept is sent again on the next pass', async () => {
+  const answers = [
+    () => Promise.reject(new Error('fetch http://ha.example/hook failed')),
+    () => ({ ok: false, status: 503 }),
+    () => ({ ok: true }),
+    () => ({ ok: false, status: 503 }),
+    () => ({ ok: true }),
+  ]
+  const titles = []
+  const logged = []
+  const notifier = createNotifier({
+    webhookUrl: 'http://ha.example/hook',
+    log: { error: (line) => logged.push(line) },
+    fetchImpl: async (url, init) => {
+      titles.push(JSON.parse(init.body).title)
+      return answers.shift()()
+    },
+  })
+  for (let pass = 0; pass < 4; pass++) await notifier.failure('collect', 'boom')
+  for (let pass = 0; pass < 3; pass++) await notifier.success('collect')
+  assert.deepEqual(titles, [
+    'spotify-collector: collect failed',
+    'spotify-collector: collect failed',
+    'spotify-collector: collect failed',
+    'spotify-collector: collect recovered',
+    'spotify-collector: collect recovered',
+  ])
+  assert.ok(logged.every((line) => !line.includes('ha.example')))
 })
