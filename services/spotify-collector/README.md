@@ -26,17 +26,36 @@ The API omits podcasts and plays under 30 seconds.
 The refresh token comes from Redis (`spotify_live_refresh_token`), the same key the site
 uses, with `SPOTIFY_LIVE_REFRESH_TOKEN` as a fallback.
 
-`NTFY_TOPIC` is optional. It names a public ntfy.sh topic that gets the failure and recovery
-alerts. A failure alert carries a fixed message and no error text; the detail stays in the collector log.
+`ALERT_WEBHOOK_URL` is the URL of a Home Assistant webhook automation. The collector posts JSON
+with `title`, `message` and `level` when a collect fails and when it recovers. The URL is a secret:
+keep it in `.env` only. A failure alert carries a fixed message and no error text; the detail stays
+in the collector log. An alert that Home Assistant does not accept goes out again on the next pass.
+Home Assistant answers 200 for a webhook id that does not exist, so send a test alert after a
+change to the URL. With no URL the collector logs `alerts are off` at the start.
 
-## Run on vinelab
+## Run on fedora
+
+The collector runs as the systemd user unit `spotify-collector.service` with rootless Podman. Run
+one collector only: a second one shares the refresh token in Redis.
 
 ```sh
 cd ~/github/portfolio/services/spotify-collector
 cp .env.example .env   # fill in the values
-docker compose up -d --build
-docker compose exec -T spotify-collector node src/cli.mjs status
+podman build -t localhost/spotify-collector:latest .
+systemctl --user restart spotify-collector.service
+podman exec spotify-collector node src/cli.mjs status
 ```
+
+The unit starts the container with this command:
+
+```sh
+podman run --rm --init --name spotify-collector \
+  --userns=keep-id --user 1000:1000 \
+  --env-file .env -v ./data:/data:Z \
+  localhost/spotify-collector:latest
+```
+
+`compose.yaml` runs the same image on a Docker host.
 
 Request the extended streaming history from Spotify. The smaller account data export
 (`StreamingHistory_music_*.json`) has no track URI and no seconds, and the importer refuses it.
@@ -46,13 +65,17 @@ first. While `serve` runs, its collect holds the SQLite lock, the import aborts 
 `database is locked`, and the next publish writes stats from the partial archive.
 
 ```sh
-docker compose stop
-docker compose run --rm -T spotify-collector node src/cli.mjs import /data/archive
-docker compose run --rm -T spotify-collector node src/cli.mjs publish
-docker compose start
+systemctl --user stop spotify-collector.service
+collector() {
+  podman run --rm --userns=keep-id --user 1000:1000 --env-file .env -v ./data:/data:Z \
+    localhost/spotify-collector:latest node src/cli.mjs "$@"
+}
+collector import /data/archive
+collector publish
+systemctl --user start spotify-collector.service
 ```
 
-The SQLite file lives at `./data/plays.db` in WAL mode. Back it up by stopping the container
+The SQLite file lives at `./data/plays.db` in WAL mode. Back it up by stopping the service
 and copying all three `plays.db*` files.
 
 ## Test

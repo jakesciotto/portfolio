@@ -30,7 +30,7 @@ try {
         db,
         spotify: spotify(r),
         redis: r,
-        notifier: createNotifier({ topic: env.NTFY_TOPIC }),
+        notifier: createNotifier({ webhookUrl: env.ALERT_WEBHOOK_URL }),
         intervalMs: Number(env.COLLECT_INTERVAL_MINUTES || 15) * 60_000,
       })
       break

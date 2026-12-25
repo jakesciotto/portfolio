@@ -1,8 +1,8 @@
 # Spotify collector
-A dependency-free Node service on vinelab that stores every play in SQLite and publishes yearly stats to Redis.
+A dependency-free Node service on fedora that stores every play in SQLite and publishes yearly stats to Redis.
 
 ## entrances
-- script collector: the serve loop on vinelab, and the collect, publish, import and status commands Jake runs by hand
+- script collector: the serve loop on fedora, and the collect, publish, import and status commands Jake runs by hand
   handler: src/cli.mjs
   trust: operator
 
@@ -38,14 +38,14 @@ A dependency-free Node service on vinelab that stores every play in SQLite and p
 - notify once: A failed run records its error and notifies once until a run recovers.
   over: two failed serve passes followed by one clean pass
   via: serve records a failed run and notifies once until recovery
-  because: the loop runs every fifteen minutes, and a repeated alert for one outage trains the reader to ignore the real one; the failure post carries a fixed sentence, because the topic is public and the error text stays in the local log and the run record
-  refuted: the notifier posts on every failure -> the test serve records a failed run and notifies once until recovery went red (2026-10-21)
+  because: the loop runs every fifteen minutes, and a repeated alert for one outage trains the reader to ignore the real one; the failure post carries a fixed sentence, because the push leaves the house through the phone's push service and the error text stays in the local log and the run record
+  refuted: the notifier posts on every failure -> the test serve records a failed run and notifies once until recovery went red (2026-12-25)
   kinds: output
-  checklist: destination-confinement dismissed: the notifier posts only to the ntfy.sh topic from its configuration
+  checklist: destination-confinement dismissed: the notifier posts only to the Home Assistant webhook from its configuration
   checklist: redaction declared as notify once
-  checklist: commit-ordered-effects dismissed: serve records the failed run in SQLite before it posts, and a lost post loses only the alert
+  checklist: commit-ordered-effects dismissed: serve records the failed run in SQLite before it posts, and a rejected post goes out again as alert retried declares
   checklist: circuit-breaker-policy dismissed: the collector never bypasses a failing dependency, it tries again on the next interval
-  checklist: declared-target-coverage dismissed: one topic receives each post
+  checklist: declared-target-coverage dismissed: one webhook receives each post
 - duplicate insert: insertPlays ignores a duplicate play and lastTs reads the newest row.
   over: an archive row, then an API row for the same play half a second later beside a new play, with lastTs over every source and over the archive
   via: insertPlays ignores duplicates and lastTs reads the newest row
@@ -90,3 +90,14 @@ A dependency-free Node service on vinelab that stores every play in SQLite and p
   checklist: capability-authorization dismissed: an import grants no access to anything
   checklist: canonical-encoding declared as play stored once
   checklist: identity-continuity dismissed: a play key is computed from the row and never reassigned
+- alert retried: An alert that Home Assistant does not accept goes out again on the next pass, and the log never holds the webhook URL.
+  over: a failure alert that throws, then gets a 503, then gets accepted, with one more failed pass after it, and a recovery alert that gets a 503, then gets accepted, with one more clean pass after it
+  via: an alert that Home Assistant does not accept is sent again on the next pass
+  because: a Home Assistant restart during an outage would lose the only alert, and the collector was silent from 2026-10-31 to 2026-12-10 with a dead refresh token; the webhook URL is the only credential of the webhook, so the log names the error code and not the URL
+  refuted: the notifier marks an alert as sent before Home Assistant accepts it -> the test an alert that Home Assistant does not accept is sent again on the next pass went red (2026-12-25)
+  kinds: output
+  checklist: destination-confinement dismissed: the notifier posts only to the Home Assistant webhook from its configuration
+  checklist: redaction declared as alert retried
+  checklist: commit-ordered-effects dismissed: serve records the run in SQLite before it posts
+  checklist: circuit-breaker-policy dismissed: a rejected alert waits for the next interval and never blocks a collect
+  checklist: declared-target-coverage dismissed: one webhook receives each post
