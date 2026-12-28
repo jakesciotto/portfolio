@@ -1,4 +1,5 @@
 const TIMEOUT_MS = 10_000
+const FAILURES_BEFORE_ALERT = 2
 
 export function createNotifier({
   webhookUrl,
@@ -6,6 +7,7 @@ export function createNotifier({
   log = console,
 }) {
   let alerted = false
+  let failures = 0
   if (!webhookUrl) log.error('alerts are off: ALERT_WEBHOOK_URL is not set')
 
   async function post(title, message, level) {
@@ -28,7 +30,8 @@ export function createNotifier({
   return {
     async failure(kind, message) {
       log.error(`${kind} failed: ${message}`)
-      if (alerted) return
+      failures += 1
+      if (alerted || failures < FAILURES_BEFORE_ALERT) return
       alerted = await post(
         `spotify-collector: ${kind} failed`,
         'Check the collector log.',
@@ -36,6 +39,7 @@ export function createNotifier({
       )
     },
     async success(kind) {
+      failures = 0
       if (!alerted) return
       const sent = await post(
         `spotify-collector: ${kind} recovered`,
