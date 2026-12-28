@@ -13,8 +13,14 @@ export function createSpotify({
   let expiresAt = 0
 
   async function currentRefreshToken() {
-    const stored = await redis.get(REFRESH_TOKEN_KEY).catch(() => null)
-    return stored || refreshToken
+    try {
+      return (await redis.get(REFRESH_TOKEN_KEY)) || refreshToken
+    } catch (err) {
+      if (refreshToken) return refreshToken
+      throw new Error(
+        `Redis read of the Spotify refresh token failed: ${err.cause?.code || err.message}`,
+      )
+    }
   }
 
   async function getAccessToken() {

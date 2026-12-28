@@ -55,6 +55,10 @@ Copy and customize this template for new releases:
 ### Changed
 - The Spotify collector's `import` replaces an API row with the archive row for the same play, so the measured length wins over the estimate. It removes an API row one second from its archive twin, which counted the play twice, and keeps an API row with no twin. It reports the new, replaced and removed rows.
 - The Spotify collector sends its failure and recovery alerts to a Home Assistant webhook. `ALERT_WEBHOOK_URL` replaces `NTFY_TOPIC`. An alert that Home Assistant does not accept goes out again on the next pass, and the collector logs `alerts are off` at the start when the variable is empty.
+- The Spotify collector alerts after two failed collects in a row, not after one. A network drop that clears before the next run sends nothing.
+
+### Fixed
+- The Spotify collector reports a failed Redis read as a Redis error. It used to report `No Spotify refresh token available`, which reads as a dead token.
 
 ### Security
 - The lockfile resolves `semver` 7.8.6 through `next > sharp`. Version 7.8.5 carried the moderate ReDoS advisory GHSA-rfgr-cjwv-66j6, and `pnpm audit --prod` failed on it.
