@@ -116,3 +116,39 @@ test('importArchive loads every history file once', async () => {
   )
   db.close()
 })
+
+test('a failed Redis read is reported as a Redis error and not as a missing token', async () => {
+  const requests = []
+  const client = (get, refreshToken) =>
+    createSpotify({
+      clientId: 'id',
+      clientSecret: 'secret',
+      refreshToken,
+      redis: { get, set: async () => 'OK' },
+      fetchImpl: async (url, init) => {
+        requests.push(String(init.body))
+        return json({ access_token: 'acc', expires_in: 3600 })
+      },
+    })
+  const down = async () => {
+    throw new TypeError('fetch failed', { cause: { code: 'EAI_AGAIN' } })
+  }
+  const rejected = async () => {
+    throw new Error('Redis GET failed (500)')
+  }
+  await assert.rejects(client(down).getAccessToken(), {
+    message: 'Redis read of the Spotify refresh token failed: EAI_AGAIN',
+  })
+  await assert.rejects(client(rejected).getAccessToken(), {
+    message:
+      'Redis read of the Spotify refresh token failed: Redis GET failed (500)',
+  })
+  await assert.rejects(client(async () => null).getAccessToken(), {
+    message: 'No Spotify refresh token available',
+  })
+  assert.deepEqual(requests, [])
+  assert.equal(await client(down, 'env-token').getAccessToken(), 'acc')
+  assert.deepEqual(requests, [
+    'grant_type=refresh_token&refresh_token=env-token',
+  ])
+})

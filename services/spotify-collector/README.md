@@ -27,7 +27,7 @@ The refresh token comes from Redis (`spotify_live_refresh_token`), the same key 
 uses, with `SPOTIFY_LIVE_REFRESH_TOKEN` as a fallback.
 
 `ALERT_WEBHOOK_URL` is the URL of a Home Assistant webhook automation. The collector posts JSON
-with `title`, `message` and `level` when a collect fails and when it recovers. The URL is a secret:
+with `title`, `message` and `level` after two failed collects in a row and when a collect recovers. The URL is a secret:
 keep it in `.env` only. A failure alert carries a fixed message and no error text; the detail stays
 in the collector log. An alert that Home Assistant does not accept goes out again on the next pass.
 Home Assistant answers 200 for a webhook id that does not exist, so send a test alert after a

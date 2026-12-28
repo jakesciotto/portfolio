@@ -35,11 +35,11 @@ A dependency-free Node service on fedora that stores every play in SQLite and pu
   because: the site shows the current year as a growing column, and the live key must not count plays from the previous year
   refuted: liveSummary starts the year one year early -> the test the live key counts only the current year went red (2026-10-21)
   kinds: none
-- notify once: A failed run records its error and notifies once until a run recovers.
-  over: two failed serve passes followed by one clean pass
+- notify once: A failed run records its error, and two failed runs in a row notify once until a run recovers.
+  over: one failed serve pass and one clean pass, which post nothing, then three failed passes and one clean pass
   via: serve records a failed run and notifies once until recovery
-  because: the loop runs every fifteen minutes, and a repeated alert for one outage trains the reader to ignore the real one; the failure post carries a fixed sentence, because the push leaves the house through the phone's push service and the error text stays in the local log and the run record
-  refuted: the notifier posts on every failure -> the test serve records a failed run and notifies once until recovery went red (2026-12-25)
+  because: the loop runs every fifteen minutes, and an alert for a drop that clears itself, or a repeated alert for one outage, trains the reader to ignore the real one; from 2026-12-25 to 2026-12-26 two of three outages were one failed run; the failure post carries a fixed sentence, because the push leaves the house through the phone's push service and the error text stays in the local log and the run record
+  refuted: the notifier posts on every failure -> the test serve records a failed run and notifies once until recovery went red (2026-12-28)
   kinds: output
   checklist: destination-confinement dismissed: the notifier posts only to the Home Assistant webhook from its configuration
   checklist: redaction declared as notify once
@@ -91,13 +91,19 @@ A dependency-free Node service on fedora that stores every play in SQLite and pu
   checklist: canonical-encoding declared as play stored once
   checklist: identity-continuity dismissed: a play key is computed from the row and never reassigned
 - alert retried: An alert that Home Assistant does not accept goes out again on the next pass, and the log never holds the webhook URL.
-  over: a failure alert that throws, then gets a 503, then gets accepted, with one more failed pass after it, and a recovery alert that gets a 503, then gets accepted, with one more clean pass after it
+  over: a first failed pass that posts nothing, then a failure alert that throws, then gets a 503, then gets accepted, with one more failed pass after it, and a recovery alert that gets a 503, then gets accepted, with one more clean pass after it
   via: an alert that Home Assistant does not accept is sent again on the next pass
   because: a Home Assistant restart during an outage would lose the only alert, and the collector was silent from 2026-10-31 to 2026-12-10 with a dead refresh token; the webhook URL is the only credential of the webhook, so the log names the error code and not the URL
-  refuted: the notifier marks an alert as sent before Home Assistant accepts it -> the test an alert that Home Assistant does not accept is sent again on the next pass went red (2026-12-25)
+  refuted: the notifier marks an alert as sent before Home Assistant accepts it -> the test an alert that Home Assistant does not accept is sent again on the next pass went red (2026-12-28)
   kinds: output
   checklist: destination-confinement dismissed: the notifier posts only to the Home Assistant webhook from its configuration
   checklist: redaction declared as alert retried
   checklist: commit-ordered-effects dismissed: serve records the run in SQLite before it posts
   checklist: circuit-breaker-policy dismissed: a rejected alert waits for the next interval and never blocks a collect
   checklist: declared-target-coverage dismissed: one webhook receives each post
+- redis read named: A failed Redis read of the refresh token is reported as a Redis error, and only an empty key is reported as a missing token.
+  over: a Redis read that throws a network error with a code, one that throws an HTTP error, and one that answers empty, each with no token in the environment, and a network error with a token in the environment
+  via: a failed Redis read is reported as a Redis error and not as a missing token
+  because: a missing token needs a new Spotify login and a network drop needs nothing, and on 2026-12-25 a drop of 45 minutes was recorded as a missing token; the token in the environment still covers a Redis outage
+  refuted: a failed Redis read counts as an empty key -> the test a failed Redis read is reported as a Redis error and not as a missing token went red (2026-12-28)
+  kinds: none

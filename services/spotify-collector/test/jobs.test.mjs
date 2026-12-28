@@ -164,9 +164,16 @@ test('serve records a failed run and notifies once until recovery', async () => 
     once: true,
   }
   await serve(opts)
-  await serve(opts)
   assert.equal(db.lastRun('collect').ok, 0)
   assert.equal(db.lastRun('collect').detail, 'boom')
+  fail = false
+  await serve(opts)
+  fail = true
+  await serve(opts)
+  assert.deepEqual(posts, [])
+  await serve(opts)
+  await serve(opts)
+  assert.equal(posts.length, 1)
   fail = false
   await serve(opts)
   assert.deepEqual(posts, [
@@ -211,7 +218,7 @@ test('an alert that Home Assistant does not accept is sent again on the next pas
       return answers.shift()()
     },
   })
-  for (let pass = 0; pass < 4; pass++) await notifier.failure('collect', 'boom')
+  for (let pass = 0; pass < 5; pass++) await notifier.failure('collect', 'boom')
   for (let pass = 0; pass < 3; pass++) await notifier.success('collect')
   assert.deepEqual(titles, [
     'spotify-collector: collect failed',
