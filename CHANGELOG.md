@@ -58,6 +58,7 @@ Copy and customize this template for new releases:
 - The Spotify collector alerts after two failed collects in a row, not after one. A network drop that clears before the next run sends nothing.
 
 ### Fixed
+- The Strava import gives each request 30 seconds and up to four attempts, so one stalled connection no longer fails the daily refresh. On 2026-12-29 it waited 15 minutes and then failed.
 - The Spotify collector reports a failed Redis read as a Redis error. It used to report `No Spotify refresh token available`, which reads as a dead token.
 
 ### Security

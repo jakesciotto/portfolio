@@ -162,6 +162,38 @@ export function aggregate(activities, now = new Date()) {
   return result
 }
 
+const REQUEST_TIMEOUT_MS = 30_000
+const REQUEST_ATTEMPTS = 4
+const RETRY_BASE_MS = 5_000
+
+async function stravaRequest(url, options = {}) {
+  for (let attempt = 1; ; attempt++) {
+    let problem
+    try {
+      const res = await fetch(url, {
+        ...options,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      })
+      if (res.status < 500 || attempt === REQUEST_ATTEMPTS) {
+        const text = await res.text()
+        return new Response(text || null, { status: res.status })
+      }
+      await res.body?.cancel()
+      problem = `status ${res.status}`
+    } catch (err) {
+      problem = err.cause?.code || err.name
+      if (attempt === REQUEST_ATTEMPTS) {
+        throw new Error(`Strava did not answer after ${attempt} attempts (${problem})`, {
+          cause: err,
+        })
+      }
+    }
+    const delay = RETRY_BASE_MS * 2 ** (attempt - 1)
+    console.warn(`Strava attempt ${attempt} failed (${problem}), retrying in ${delay / 1000}s`)
+    await new Promise((resolve) => setTimeout(resolve, delay))
+  }
+}
+
 async function refreshAccessToken(redis) {
   const clientId = process.env.STRAVA_CLIENT_ID
   const clientSecret = process.env.STRAVA_SECRET
@@ -170,7 +202,7 @@ async function refreshAccessToken(redis) {
   if (!clientId || !clientSecret || !refreshToken) {
     throw new Error('Missing Strava creds (STRAVA_CLIENT_ID, STRAVA_SECRET, STRAVA_REFRESH_TOKEN).')
   }
-  const res = await fetch('https://www.strava.com/oauth/token', {
+  const res = await stravaRequest('https://www.strava.com/oauth/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -197,7 +229,9 @@ async function fetchAllActivities(token) {
     const url = new URL('https://www.strava.com/api/v3/athlete/activities')
     url.searchParams.set('per_page', '200')
     url.searchParams.set('page', String(page))
-    const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } })
+    const res = await stravaRequest(url.toString(), {
+      headers: { Authorization: `Bearer ${token}` },
+    })
     if (res.status === 401) {
       throw new Error(
         'Strava activities fetch returned 401. The refresh token lacks the ' +
